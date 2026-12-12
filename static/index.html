@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PDF Insights</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.21 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+  </defs>
+</svg>
+
+<div id="topbar">
+  <div class="left">
+    <button id="btnSide" class="ic" title="Side panel (Ctrl+B)" aria-label="Toggle side panel"><svg class="i"><use href="#i-panel"/></svg></button>
+    <div class="menu" id="menuOpen">
+      <button class="txt" id="btnOpen"><svg class="i"><use href="#i-folder"/></svg>Open<svg class="i sm"><use href="#i-down"/></svg></button>
+      <div class="dropdown" id="openDrop">
+        <button data-act="open-course">Open course…</button>
+        <div class="sep"></div>
+        <div class="hint">Recent courses</div>
+        <div id="recentList"></div>
+        <div class="sep"></div>
+        <button data-act="import-plan">Import reading plan…</button>
+        <button data-act="settings">Settings…</button>
+      </div>
+    </div>
+  </div>
+  <div class="center seg">
+    <button class="tab on" data-mode="pdf">PDF</button>
+    <button class="tab" data-mode="insights">PDF Insights</button>
+  </div>
+  <div class="right">
+    <span id="bookTitle"></span>
+    <button class="ic" id="zoomOut" title="Zoom out (Ctrl+−)" aria-label="Zoom out"><svg class="i"><use href="#i-minus"/></svg></button>
+    <button class="txt mono" id="zoomLabel" title="Fit width (Ctrl+0)">Fit</button>
+    <button class="ic" id="zoomIn" title="Zoom in (Ctrl++)" aria-label="Zoom in"><svg class="i"><use href="#i-plus"/></svg></button>
+  </div>
+</div>
+
+<div id="app">
+  <aside id="side">
+    <section id="booksBox">
+      <header id="booksHead"><span id="courseName">Course</span><svg class="i sm chev"><use href="#i-down"/></svg></header>
+      <div id="books"></div>
+    </section>
+    <div class="sidetabs">
+      <button class="stab on" data-stab="toc">Contents</button>
+      <button class="stab" data-stab="notes">Notes</button>
+      <span class="grow"></span>
+      <button class="ic" id="btnHidden" title="View hidden items" aria-label="View hidden items"><svg class="i"><use href="#i-eye"/></svg></button>
+      <button class="ic" id="btnCollapse" title="Collapse all" aria-label="Collapse all"><svg class="i"><use href="#i-collapse"/></svg></button>
+    </div>
+    <div id="toc" class="sidebody"></div>
+    <div id="notes" class="sidebody" hidden></div>
+  </aside>
+
+  <main id="main">
+    <div id="viewer" tabindex="0"><div id="pages"></div></div>
+    <div id="insights" hidden></div>
+    <div id="empty">
+      <h1>PDF Insights</h1>
+      <p>Open a course, a folder of PDFs, to start reading</p>
+      <button class="primary" data-act="open-course">Open course…</button>
+      <div id="emptyRecent"></div>
+    </div>
+    <div id="hud" hidden>
+      <span>Page <input id="pageInput" type="number" min="1" aria-label="Go to page"> <span class="mute">of <span id="pageTotal">0</span></span></span>
+      <span id="hudStats"></span>
+    </div>
+    <div id="loading" hidden>Loading…</div>
+    <div id="backBtn" hidden role="button" tabindex="0"><svg class="i"><use href="#i-undo"/></svg><span id="backLabel">Back</span><kbd>Alt ←</kbd><span class="x" title="Dismiss"><svg class="i sm"><use href="#i-x"/></svg></span></div>
+  </main>
+</div>
+
+<div id="toasts"></div>
+<div id="ctx" class="popup" hidden></div>
+<div id="selbar" class="popup" hidden></div>
+<div id="notepop" class="popup" hidden></div>
+<div id="modal" hidden><div class="box"></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
