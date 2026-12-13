@@ -5,6 +5,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import socketserver
 import sqlite3
 import subprocess
@@ -71,6 +72,8 @@ def run_dialog(kind, initial=None):
     )
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     out = subprocess.run([sys.executable, "-c", code, kind, initial or ""], capture_output=True, creationflags=flags)
+    if out.returncode != 0 and b"tkinter" in out.stderr.lower():
+        raise ValueError("NO_DIALOG")  # the UI falls back to asking for a path
     return out.stdout.decode("utf-8", "replace").strip()
 
 
@@ -396,13 +399,34 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def find_browser():
-    pf = [os.environ.get(k) for k in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
-    rels = [r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe"]
-    for rel in rels:
-        for base in pf:
-            if base and os.path.isfile(os.path.join(base, rel)):
-                return os.path.join(base, rel)
-    return None
+    """A Chromium-based browser (Edge, Chrome, Chromium, Brave) so the app can open in its own window."""
+    env = os.environ.get("PDFINSIGHTS_BROWSER")
+    if env and shutil.which(env):
+        return shutil.which(env)
+    if sys.platform == "win32":
+        pf = [os.environ.get(k) for k in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
+        rels = [r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe",
+                r"BraveSoftware\Brave-Browser\Application\brave.exe"]
+        cands = [os.path.join(b, r) for r in rels for b in pf if b]
+    elif sys.platform == "darwin":
+        names = ["Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium"]
+        cands = [f"/Applications/{n}.app/Contents/MacOS/{n}" for n in names]
+        cands += [os.path.expanduser(f"~/Applications/{n}.app/Contents/MacOS/{n}") for n in names]
+    else:
+        cands = [shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+                                           "microsoft-edge", "microsoft-edge-stable", "brave-browser")]
+    return next((c for c in cands if c and os.path.isfile(c)), None)
+
+
+def profile_dir():
+    """Separate browser profile so the window runs as its own process (and we can tell when it closes)."""
+    if sys.platform == "win32":
+        base = os.environ.get("LocalAppData") or os.path.expanduser("~")
+    elif sys.platform == "darwin":
+        base = os.path.expanduser("~/Library/Application Support")
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(base, "PDFInsights", "profile")
 
 
 def alive(port):
@@ -415,9 +439,8 @@ def alive(port):
 
 
 def launch_window(exe, url):
-    profile = os.path.join(os.environ.get("LocalAppData", DATA), "PDFInsights", "profile")
     return subprocess.Popen([
-        exe, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
+        exe, f"--app={url}", f"--user-data-dir={profile_dir()}", "--no-first-run", "--no-default-browser-check",
         "--start-maximized", "--disable-features=Translate",
     ])
 
@@ -444,6 +467,8 @@ def main():
     try:
         if not exe:
             webbrowser.open(url)
+            if sys.stdout:
+                print(f"No Chromium-based browser found, opened your default browser instead.\nPDF Insights is running at {url}  (Ctrl+C to stop)")
             while True:
                 time.sleep(3600)
         launch_window(exe, url).wait()  # the dedicated profile keeps this process alive while the window is open

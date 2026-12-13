@@ -1,0 +1,12 @@
+# local reading data: progress, notes, port file
+data/
+
+# python
+__pycache__/
+*.pyc
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

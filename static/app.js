@@ -883,9 +883,20 @@ function goBack() {
   if (b && b.book === S.cur) goToPage(b.page, b.frac);
 }
 
+// Native picker; if this Python has no tkinter, ask for the path as text instead
+async function pickPath(kind, question, initial) {
+  try {
+    return (await api("/api/pick", { kind, initial })).path;
+  } catch (e) {
+    if (e.message !== "NO_DIALOG") throw e;
+    const p = prompt(question);
+    return p ? p.trim().replace(/^["']|["']$/g, "") : "";
+  }
+}
+
 async function importPlan() {
   if (!S.course) { toast({ html: "Open a course first", ms: 3000 }); return; }
-  const { path } = await api("/api/pick", { kind: "file", initial: S.course.path });
+  const path = await pickPath("file", "Full path of the reading plan (.json or .txt)", S.course.path);
   if (!path) return;
   const { text } = await api("/api/read-text", { path });
   await previewPlan(text);
@@ -1003,7 +1014,7 @@ function fillRecent() {
 
 async function pickCourse() {
   try {
-    const { path } = await api("/api/pick", { kind: "folder" });
+    const path = await pickPath("folder", "Full path of your course folder (a folder with PDFs)");
     if (path) await openCourse(path);
   } catch (e) { toast({ html: esc(e.message), ms: 5000 }); }
 }

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "note": "Copy this into your course folder as reading-plan.json. 'book' is the start of the PDF's file name. 'read' is 'all', an empty list (reference only), or titles exactly as they appear in that PDF's table of contents. Everything not listed is hidden and not tracked.",
+  "books": [
+    {
+      "book": "1. Networking for Systems Administrators",
+      "read": [
+        "Chapter 0: The Problem",
+        "Chapter 1: Network Layers",
+        "Chapter 3: IPv4"
+      ]
+    },
+    {
+      "book": "2. Architecture Patterns with Python",
+      "read": "all"
+    },
+    {
+      "book": "8. Large Scale Machine Learning with Python",
+      "read": []
+    }
+  ]
+}
